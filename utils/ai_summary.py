@@ -31,6 +31,22 @@ def _build_prompt(result: dict) -> str:
         f"Write a brief security summary from a cybersecurity analyst point of view."
     )
 
+# defensive coding to withstand whatever response hits it
+def _extract_content(data: dict) -> str:
+    if data.get("error"):
+        raise ValueError(f"OpenRouter error: {data['error'].get('message', data['error'])}")
+
+    choices = data.get("choices") or []
+    if not choices:
+        raise ValueError("OpenRouter returned no choices")
+
+    content = choices[0].get("message", {}).get("content")
+
+    if isinstance(content, list):  # some providers return content blocks, not a plain string
+        content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
+
+    return (content or "").strip()
+
 async def generate_summary(result: dict) -> str:
     if not OPENROUTER_API_KEY:
         return _fallback(result)
@@ -57,8 +73,13 @@ async def generate_summary(result: dict) -> str:
 
         print("LLM API CALLED!")
 
-        return resp.json()["choices"][0]["message"]["content"].strip()
+        #return resp.json()["choices"][0]["message"]["content"].strip()
         #return resp.json()
+
+        content = _extract_content(resp.json())
+        if not content:
+            return _fallback(result, reason="OpenRouter returned an empty response")
+        return content
 
     except httpx.TimeoutException:
         return _fallback(result, reason="OpenRouter timeout")
