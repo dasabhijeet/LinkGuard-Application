@@ -54,7 +54,7 @@ async def generate_summary(result: dict) -> str:
     try:
         payload = {
             "model": OPENROUTER_MODEL,
-            "max_tokens": 120,
+            "max_tokens": 500,
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user",   "content": _build_prompt(result)},
@@ -68,7 +68,7 @@ async def generate_summary(result: dict) -> str:
         }
 
         async with httpx.AsyncClient() as client:
-            resp = await client.post(OPENROUTER_URL, json=payload, headers=headers, timeout=15)
+            resp = await client.post(OPENROUTER_URL, json=payload, headers=headers, timeout=30)
             resp.raise_for_status()
 
         print("LLM API CALLED!")
