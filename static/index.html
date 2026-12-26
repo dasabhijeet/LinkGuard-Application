@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LinkGuard</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 600px; margin: 60px auto; padding: 0 16px; }
+  input { width: 70%; padding: 8px; font-size: 1rem; }
+  button { padding: 8px 14px; font-size: 1rem; cursor: pointer; }
+  pre { white-space: pre-wrap; border-top: 1px solid #ccc; margin-top: 20px; padding-top: 16px; }
+  #error { color: #b00020; }
+</style>
+</head>
+<body>
+  <h1>LinkGuard</h1>
+  <p>Scan a URL for phishing / malicious risk signals.</p>
+
+  <input id="url" placeholder="https://example.com/link">
+  <button onclick="scanUrl()">Scan</button>
+  <div id="error"></div>
+  <pre id="result"></pre>
+
+<script>
+async function scanUrl() {
+  const url = document.getElementById("url").value.trim();
+  const errorBox = document.getElementById("error");
+  const resultBox = document.getElementById("result");
+  errorBox.textContent = "";
+  resultBox.textContent = "";
+  if (!url) { errorBox.textContent = "Enter a URL."; return; }
+
+  const res = await fetch("/ui/scan", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url })
+  });
+  const data = await res.json();
+
+  if (!res.ok) { errorBox.textContent = data.detail || "Scan failed."; return; }
+
+  let text = `Risk: ${data.risk_level} (score ${data.total_score}/100)\n\n${data.ai_summary}\n\nBreakdown:\n`;
+  data.breakdown.forEach(item => { text += `  ${item.scorer}: ${item.score} - ${item.reason}\n`; });
+  resultBox.textContent = text;
+}
+</script>
+</body>
+</html>
