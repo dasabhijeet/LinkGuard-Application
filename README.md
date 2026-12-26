@@ -10,6 +10,8 @@ This project was inspired from my earlier cybersecurity backend demo project: ht
 
 Kindly respect the API limits and do not abuse the endpoint.
 
+Update: I disabled the API key for now, if ever required before Dec 27, 2027; I will enable it for demo again, after which the key expires and new key is required for further tests.
+
 ## What it does
 
 Scans URLs through six independent scorers, then sends the result to an LLM (via OpenRouter/free tier) for a plain English security summary.
@@ -85,7 +87,7 @@ All endpoints except `/health` require header: `x-api-key: linkguard-secret-key`
 | `API_KEY`              | `linkguard-secret-key`               | API key for all endpoints          |
 | `SUSPICIOUS_THRESHOLD` | `30`                                 | Score threshold for SUSPICIOUS     |
 | `MALICIOUS_THRESHOLD`  | `60`                                 | Score threshold for MALICIOUS      |
-| `HOST`                 | `127.0.0.1`                          | Server bind address                |
+| `HOST`                 | `127.0.0.1` `0.0.0.0`                | Server bind address                |
 | `PORT`                 | `8000`                               | Server port                        |
 
 ---
