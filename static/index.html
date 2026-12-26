@@ -3,27 +3,72 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LinkGuard</title>
+<title>LinkGuard — Sniffing Sketchy Links Since 2026</title>
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 600px; margin: 60px auto; padding: 0 16px; }
-  input { width: 70%; padding: 8px; font-size: 1rem; }
-  button { padding: 8px 14px; font-size: 1rem; cursor: pointer; }
-  #timer { margin-left: 10px; color: #777; font-size: 0.9rem; }
-  pre { white-space: pre-wrap; border-top: 1px solid #ccc; margin-top: 20px; padding-top: 16px; }
-  #error { color: #b00020; }
+  body {
+    font-family: system-ui, sans-serif;
+    max-width: 600px;
+    margin: 60px auto;
+    padding: 0 16px;
+    background: #0f1115;
+    color: #e8eaed;
+  }
+  h1 { margin-bottom: 2px; }
+  .tagline { color: #9aa0a6; font-size: 0.9rem; margin-top: 0; }
+  input {
+    width: 70%;
+    padding: 10px;
+    font-size: 1rem;
+    border-radius: 6px;
+    border: 1px solid #333;
+    background: #1a1d24;
+    color: #e8eaed;
+  }
+  button {
+    padding: 10px 16px;
+    font-size: 1rem;
+    cursor: pointer;
+    border: none;
+    border-radius: 6px;
+    background: #5b8def;
+    color: white;
+    font-weight: 600;
+  }
+  button:hover { background: #4a7bd9; }
+  #timer { margin-left: 10px; color: #9aa0a6; font-size: 0.9rem; font-style: italic; }
+  pre {
+    white-space: pre-wrap;
+    border-top: 1px dashed #333;
+    margin-top: 24px;
+    padding-top: 16px;
+    line-height: 1.5;
+  }
+  #error { color: #ff6b6b; margin-top: 10px; }
+  footer { margin-top: 40px; color: #555; font-size: 0.8rem; }
 </style>
 </head>
 <body>
-  <h1>LinkGuard</h1>
-  <p>Scan a URL for phishing / malicious risk signals.</p>
+  <h1>🛡️ LinkGuard</h1>
+  <p class="tagline">Paste a link. We'll judge it harder than your group chat judges your texts.</p>
 
-  <input id="url" placeholder="https://example.com/link">
-  <button onclick="scanUrl()">Scan</button>
+  <input id="url" placeholder="https://definitely-not-a-scam.xyz">
+  <button onclick="scanUrl()">Sniff it out</button>
   <span id="timer"></span>
   <div id="error"></div>
   <pre id="result"></pre>
 
+  <footer>No cookies, no tracking, no judgment. (Okay, some judgment. That's the whole point.)</footer>
+
 <script>
+const QUIPS = [
+  "Consulting the ancient scrolls of phishing...",
+  "Asking a very suspicious magic 8-ball...",
+  "Checking if it's wearing a trench coat...",
+  "Googling it so you don't have to...",
+  "Sniffing for digital red flags...",
+  "Running it past the bouncer...",
+];
+
 let timerInterval;
 
 async function scanUrl() {
@@ -33,12 +78,16 @@ async function scanUrl() {
   const timerBox = document.getElementById("timer");
   errorBox.textContent = "";
   resultBox.textContent = "";
-  if (!url) { errorBox.textContent = "Enter a URL."; return; }
+  if (!url) { errorBox.textContent = "Uh, you forgot the actual link."; return; }
 
   const start = Date.now();
+  let quipIndex = 0;
+  timerBox.textContent = QUIPS[0];
   timerInterval = setInterval(() => {
-    timerBox.textContent = ((Date.now() - start) / 1000).toFixed(1) + "s";
-  }, 100);
+    const elapsed = ((Date.now() - start) / 1000).toFixed(1);
+    quipIndex = (quipIndex + 1) % QUIPS.length;
+    timerBox.textContent = `${QUIPS[quipIndex]} (${elapsed}s)`;
+  }, 1500);
 
   try {
     const res = await fetch("/ui/scan", {
@@ -48,10 +97,13 @@ async function scanUrl() {
     });
     const data = await res.json();
 
-    if (!res.ok) { errorBox.textContent = data.detail || "Scan failed."; return; }
+    if (!res.ok) { errorBox.textContent = data.detail || "Scan failed. Even we're confused."; return; }
 
-    let text = `Risk: ${data.risk_level} (score ${data.total_score}/100)\n\n${data.ai_summary}\n\nBreakdown:\n`;
-    data.breakdown.forEach(item => { text += `  ${item.scorer}: ${item.score} - ${item.reason}\n`; });
+    const verdictEmoji = { SAFE: "✅", SUSPICIOUS: "🤨", MALICIOUS: "🚨" };
+    const emoji = verdictEmoji[data.risk_level] || "❓";
+
+    let text = `${emoji} Verdict: ${data.risk_level} (score ${data.total_score}/100)\n\n${data.ai_summary}\n\nThe evidence:\n`;
+    data.breakdown.forEach(item => { text += `  • ${item.scorer}: ${item.score} - ${item.reason}\n`; });
     resultBox.textContent = text;
   } finally {
     clearInterval(timerInterval);
