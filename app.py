@@ -22,7 +22,7 @@ SUSPICIOUS_THRESHOLD = int(os.getenv("SUSPICIOUS_THRESHOLD", "30"))
 MALICIOUS_THRESHOLD  = int(os.getenv("MALICIOUS_THRESHOLD", "60"))
 HOST                 = os.getenv("HOST", "127.0.0.1")
 PORT                 = int(os.getenv("PORT", "8000"))
-RATE_LIMIT_SCAN = os.getenv("RATE_LIMIT_SCAN", "5/minute;400/day")
+RATE_LIMIT_SCAN      = os.getenv("RATE_LIMIT_SCAN", "5/minute;400/day")
 
 sys.path.insert(0, os.path.dirname(__file__))
 
@@ -63,6 +63,12 @@ async def root():
 def require_api_key(x_api_key: str):
     if x_api_key != API_KEY:
         raise HTTPException(status_code=401, detail="Invalid API key.")
+
+def _normalize_url(url: str) -> str:
+    url = url.strip()
+    if "://" not in url:
+        return "http://" + url
+    return url
 
 # Pipeline
 # Each scorer runs independently. One failing never stops the rest.
@@ -116,6 +122,7 @@ async def _handle_scan(payload: dict) -> dict:
         raise HTTPException(status_code=400, detail="Missing 'url' in request body.")
     if len(url) > 2048:
         raise HTTPException(status_code=400, detail="URL too long.")
+    url = _normalize_url(url)
     result = await run_pipeline(url)
     save_scan(result)
     return result
@@ -134,6 +141,7 @@ async def ui_scan_url(request: Request, payload: dict):
 @app.get("/history")
 async def history_query(url: str = Query(...), x_api_key: str = Header(...)):
     require_api_key(x_api_key)
+    url = _normalize_url(url)
     rows = get_scan_history(url)
     if not rows:
         raise HTTPException(status_code=404, detail="No history found for this URL.")
@@ -145,6 +153,7 @@ async def history_body(request: dict, x_api_key: str = Header(...)):
     url = request.get("url", "").strip()
     if not url:
         raise HTTPException(status_code=400, detail="Missing 'url' in request body.")
+    url = _normalize_url(url)
     rows = get_scan_history(url)
     if not rows:
         raise HTTPException(status_code=404, detail="No history found for this URL.")
