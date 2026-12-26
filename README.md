@@ -6,6 +6,10 @@ Future goal is to host AI locally and use this application instead of sending da
 
 This project was inspired from my earlier cybersecurity backend demo project: https://github.com/dasabhijeet/Signal-Transfer-Pipeline
 
+#### Project Demo (Deployed on Render): https://linkguard-application.onrender.com/
+
+Kindly respect the API limits and do not abuse the endpoint.
+
 ## What it does
 
 Scans URLs through six independent scorers, then sends the result to an LLM (via OpenRouter/free tier) for a plain English security summary.
@@ -136,3 +140,20 @@ linkguard/
 ### 6. /metrics endpoint
 
 <img width="1433" height="455" alt="Screenshot 2026-05-17 201948" src="https://github.com/user-attachments/assets/5dfe718e-2fdc-46a7-8283-aa6c818a710a" />
+
+### 7. Deployed on Render:
+
+The project is exactly the same. Only UI and deployment added.
+
+URL: https://linkguard-application.onrender.com/
+
+#### Render Deployment Logs:
+
+<img width="1442" height="797" alt="image" src="https://github.com/user-attachments/assets/5df64eb9-6140-472a-9ab4-edd76f46e89e" />
+
+#### Malicious URL Test:
+
+<img width="1412" height="907" alt="image" src="https://github.com/user-attachments/assets/ae64d32f-2a33-4fd7-b7bf-2b2a1601d557" />
+
+#### Safe URL Test:
+<img width="1412" height="837" alt="image" src="https://github.com/user-attachments/assets/729e6913-5fbb-4c63-af10-784f77d861b7" />
