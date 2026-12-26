@@ -22,6 +22,7 @@ SUSPICIOUS_THRESHOLD = int(os.getenv("SUSPICIOUS_THRESHOLD", "30"))
 MALICIOUS_THRESHOLD  = int(os.getenv("MALICIOUS_THRESHOLD", "60"))
 HOST                 = os.getenv("HOST", "127.0.0.1")
 PORT                 = int(os.getenv("PORT", "8000"))
+RATE_LIMIT_SCAN = os.getenv("RATE_LIMIT_SCAN", "5/minute;400/day")
 
 sys.path.insert(0, os.path.dirname(__file__))
 
@@ -43,10 +44,20 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="LinkGuard",
-    description="URL threat intelligence API with AI-powered summaries via OpenRouter.",
+    description="URL threat intelligence API with AI-powered summaries",
     version="3.0.0",
     lifespan=lifespan,
 )
+
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_middleware(SlowAPIMiddleware)
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+@app.get("/", include_in_schema=False)
+async def root():
+    return FileResponse("static/index.html")
 
 # API auth
 def require_api_key(x_api_key: str):
@@ -99,10 +110,8 @@ async def run_pipeline(url: str) -> dict:
 
 # API endpoints
 
-@app.post("/scan")
-async def scan_url(request: dict, x_api_key: str = Header(...)):
-    require_api_key(x_api_key)
-    url = request.get("url", "").strip()
+async def _handle_scan(payload: dict) -> dict:
+    url = payload.get("url", "").strip()
     if not url:
         raise HTTPException(status_code=400, detail="Missing 'url' in request body.")
     if len(url) > 2048:
@@ -110,6 +119,17 @@ async def scan_url(request: dict, x_api_key: str = Header(...)):
     result = await run_pipeline(url)
     save_scan(result)
     return result
+
+@app.post("/scan")
+@limiter.limit(RATE_LIMIT_SCAN)
+async def scan_url(request: Request, payload: dict, x_api_key: str = Header(...)):
+    require_api_key(x_api_key)
+    return await _handle_scan(payload)
+
+@app.post("/ui/scan", include_in_schema=False)
+@limiter.limit(RATE_LIMIT_SCAN)
+async def ui_scan_url(request: Request, payload: dict):
+    return await _handle_scan(payload)
 
 @app.get("/history")
 async def history_query(url: str = Query(...), x_api_key: str = Header(...)):
