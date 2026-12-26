@@ -8,6 +8,7 @@
   body { font-family: system-ui, sans-serif; max-width: 600px; margin: 60px auto; padding: 0 16px; }
   input { width: 70%; padding: 8px; font-size: 1rem; }
   button { padding: 8px 14px; font-size: 1rem; cursor: pointer; }
+  #timer { margin-left: 10px; color: #777; font-size: 0.9rem; }
   pre { white-space: pre-wrap; border-top: 1px solid #ccc; margin-top: 20px; padding-top: 16px; }
   #error { color: #b00020; }
 </style>
@@ -18,30 +19,44 @@
 
   <input id="url" placeholder="https://example.com/link">
   <button onclick="scanUrl()">Scan</button>
+  <span id="timer"></span>
   <div id="error"></div>
   <pre id="result"></pre>
 
 <script>
+let timerInterval;
+
 async function scanUrl() {
   const url = document.getElementById("url").value.trim();
   const errorBox = document.getElementById("error");
   const resultBox = document.getElementById("result");
+  const timerBox = document.getElementById("timer");
   errorBox.textContent = "";
   resultBox.textContent = "";
   if (!url) { errorBox.textContent = "Enter a URL."; return; }
 
-  const res = await fetch("/ui/scan", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url })
-  });
-  const data = await res.json();
+  const start = Date.now();
+  timerInterval = setInterval(() => {
+    timerBox.textContent = ((Date.now() - start) / 1000).toFixed(1) + "s";
+  }, 100);
 
-  if (!res.ok) { errorBox.textContent = data.detail || "Scan failed."; return; }
+  try {
+    const res = await fetch("/ui/scan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url })
+    });
+    const data = await res.json();
 
-  let text = `Risk: ${data.risk_level} (score ${data.total_score}/100)\n\n${data.ai_summary}\n\nBreakdown:\n`;
-  data.breakdown.forEach(item => { text += `  ${item.scorer}: ${item.score} - ${item.reason}\n`; });
-  resultBox.textContent = text;
+    if (!res.ok) { errorBox.textContent = data.detail || "Scan failed."; return; }
+
+    let text = `Risk: ${data.risk_level} (score ${data.total_score}/100)\n\n${data.ai_summary}\n\nBreakdown:\n`;
+    data.breakdown.forEach(item => { text += `  ${item.scorer}: ${item.score} - ${item.reason}\n`; });
+    resultBox.textContent = text;
+  } finally {
+    clearInterval(timerInterval);
+    timerBox.textContent = "";
+  }
 }
 </script>
 </body>
